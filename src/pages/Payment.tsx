@@ -77,8 +77,8 @@ export function Payment() {
   const isSingleDebt = isDebtMode && debtData.orderIds?.length === 1;
   const singleDebtOrderId = isSingleDebt ? debtData.orderIds[0] : '';
   const displayOrderId = isDebtMode 
-    ? (isSingleDebt ? `ĐƠN #TX-${singleDebtOrderId.slice(-6).toUpperCase()}` : 'THU NỢ KHÁCH HÀNG')
-    : `ĐƠN #TX-${orderData?.id?.slice(-6).toUpperCase() || 'PENDING'}`;
+    ? (isSingleDebt ? `ĐƠN ${debtData?.code || 'HD' + singleDebtOrderId.slice(-8).toUpperCase()}` : 'THU NỢ KHÁCH HÀNG')
+    : `ĐƠN ${orderData?.code || (orderData?.id ? 'HD' + orderData.id.slice(-8).toUpperCase() : 'PENDING')}`;
 
   const totalAmount = isDebtMode ? debtData.totalAmount : (orderData?.totalAmount || 0);
   const parsedAmount = parseInt(amountGivenStr.replace(/\D/g, ''), 10);
@@ -428,9 +428,9 @@ export function Payment() {
   };
   const qrContent = isDebtMode 
     ? (isSingleDebt 
-        ? `TX-${singleDebtOrderId.slice(-6).toUpperCase()} ${removeAccents(debtData.customerName || '')}`.trim()
+        ? `${debtData?.code || 'HD' + singleDebtOrderId.slice(-8).toUpperCase()} ${removeAccents(debtData.customerName || '')}`.trim()
         : `${removeAccents(debtData.customerName || '')} Thanh toan`.trim())
-    : `TX-${orderData?.id?.slice(-6).toUpperCase() || 'DH'} ${removeAccents(orderData?.customerName || 'Khach le')}`.trim();
+    : `${orderData?.code || (orderData?.id ? 'HD' + orderData.id.slice(-8).toUpperCase() : 'DH')} ${removeAccents(orderData?.customerName || 'Khach le')}`.trim();
   const qrUrl = `https://img.vietqr.io/image/${BANK_ID}-${ACCOUNT_NO}-compact2.png?amount=${totalAmount}&addInfo=${encodeURIComponent(qrContent)}&accountName=${encodeURIComponent(ACCOUNT_NAME)}`;
 
   const quickAmounts = [

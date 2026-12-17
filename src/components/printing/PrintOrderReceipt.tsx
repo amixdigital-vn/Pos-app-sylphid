@@ -74,7 +74,7 @@ export function PrintOrderReceipt({ order, paperSize, id = 'print-order-receipt'
 
           <div className="text-center mb-4 border-b border-dashed border-black pb-2">
             <h2 className="text-lg font-black uppercase tracking-tighter mb-1">HÓA ĐƠN</h2>
-            <p>Mã: #{order.id?.substring(0, 8).toUpperCase()}</p>
+            <p>Mã: {order.code || 'HD' + order.id?.substring(0, 8).toUpperCase()}</p>
             <p>Ngày lập: {formatDate(order.createdAt)}</p>
           </div>
 
@@ -126,13 +126,13 @@ export function PrintOrderReceipt({ order, paperSize, id = 'print-order-receipt'
           {order.paymentMethod === 'transfer' && (
              <div className="mb-4 border border-dashed border-black p-2 rounded-xl text-center">
                 <p className="font-bold">VIB: 943771531</p>
-                <p className="text-[8px] mt-1">Nội dung: {(`TX-${(order.id?.slice(-6).toUpperCase() || '')} - ${(order.customerName || 'KHACH')}`).trim()}</p>
+                <p className="text-[8px] mt-1">Nội dung: {(`${order.code || 'HD' + (order.id?.slice(-8).toUpperCase() || '')} - ${(order.customerName || 'KHACH')}`).trim()}</p>
              </div>
           )}
 
           <div className="flex flex-col items-center justify-center gap-2 mb-4 mt-4 text-center pb-8 border-b border-dashed border-black">
             {order.paymentMethod === 'transfer' && order.id && (
-               <img src={`https://img.vietqr.io/image/VIB-943771531-compact2.png?amount=${order.totalAmount}&addInfo=${encodeURIComponent(`TX-${order.id.slice(-6).toUpperCase()} - ${order.customerName || 'KHACH'}`)}&accountName=LE%20NGOC%20KHANH`} alt="QR Code" className="w-44 h-44 object-contain mix-blend-multiply mx-auto" />
+               <img src={`https://img.vietqr.io/image/VIB-943771531-compact2.png?amount=${order.totalAmount}&addInfo=${encodeURIComponent(`${order.code || 'HD' + order.id.slice(-8).toUpperCase()} - ${order.customerName || 'KHACH'}`)}&accountName=LE%20NGOC%20KHANH`} alt="QR Code" className="w-44 h-44 object-contain mix-blend-multiply mx-auto" />
             )}
             <p className="font-bold italic text-black text-[10px] mt-2">Cảm ơn quý khách và hẹn gặp lại!</p>
           </div>
@@ -141,12 +141,12 @@ export function PrintOrderReceipt({ order, paperSize, id = 'print-order-receipt'
     );
   }
 
-  // Khởi tạo các biến để tránh lỗi null
   const invoiceData = {
      createdAt: order.createdAt,
      customerName: order.customerName || 'KHÁCH VÃNG LAI',
      customerPhone: order.customerPhone || 'KHÔNG CÓ',
      id: order.id || '',
+     code: order.code || ('HD' + (order.id || '').substring(0, 8).toUpperCase()),
      totalAmount: order.totalAmount || 0,
      discount: order.discount || 0,
      shippingFee: order.shippingFee || 0,
@@ -155,7 +155,7 @@ export function PrintOrderReceipt({ order, paperSize, id = 'print-order-receipt'
      paymentMethod: order.paymentMethod || 'cash'
   };
 
-  const invoiceTransferContent = `TX-${invoiceData.id.slice(-6).toUpperCase()} - ${invoiceData.customerName}`;
+  const invoiceTransferContent = `${invoiceData.code} - ${invoiceData.customerName}`;
   const hasAnyNote = order.items.some((item: any) => item.note && item.note.trim() !== '');
   const colSpanCount = hasAnyNote ? 7 : 6;
 

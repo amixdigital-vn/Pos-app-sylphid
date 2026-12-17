@@ -19,8 +19,9 @@ export function ConfirmModal({
   onConfirm,
   onCancel,
   confirmText = 'Xác nhận xóa',
-  cancelText = 'Hủy'
-}: ConfirmModalProps) {
+  cancelText = 'Hủy',
+  isProcessing = false
+}: ConfirmModalProps & { isProcessing?: boolean }) {
   return (
     <AnimatePresence>
       {isOpen && (
@@ -29,7 +30,7 @@ export function ConfirmModal({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={onCancel}
+            onClick={!isProcessing ? onCancel : undefined}
             className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
           />
           <motion.div
@@ -47,8 +48,9 @@ export function ConfirmModal({
                   <h3 className="text-xl font-black text-slate-900">{title}</h3>
                 </div>
                 <button
-                  onClick={onCancel}
-                  className="absolute top-6 right-6 p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-50 rounded-xl transition-colors"
+                  onClick={!isProcessing ? onCancel : undefined}
+                  disabled={isProcessing}
+                  className="absolute top-6 right-6 p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-50 rounded-xl transition-colors disabled:opacity-50"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -59,17 +61,24 @@ export function ConfirmModal({
               <div className="flex items-center justify-end gap-3">
                 <button
                   onClick={onCancel}
-                  className="px-6 py-3 text-sm font-bold text-slate-600 hover:bg-slate-50 rounded-xl transition-colors"
+                  disabled={isProcessing}
+                  className="px-6 py-3 text-sm font-bold text-slate-600 hover:bg-slate-50 rounded-xl transition-colors disabled:opacity-50"
                 >
                   {cancelText}
                 </button>
                 <button
-                  onClick={() => {
-                    onConfirm();
-                  }}
-                  className="px-6 py-3 text-sm font-bold text-white bg-red-500 hover:bg-red-600 rounded-xl transition-colors shadow-lg shadow-red-500/20"
+                  onClick={onConfirm}
+                  disabled={isProcessing}
+                  className="px-6 py-3 text-sm font-bold text-white bg-red-500 hover:bg-red-600 rounded-xl transition-colors shadow-lg shadow-red-500/20 disabled:opacity-50 flex items-center gap-2"
                 >
-                  {confirmText}
+                  {isProcessing ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                      Đang xóa...
+                    </>
+                  ) : (
+                    confirmText
+                  )}
                 </button>
               </div>
             </div>

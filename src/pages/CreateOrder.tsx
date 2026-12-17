@@ -62,6 +62,7 @@ export function CreateOrder() {
   // Payment Popup States
   const [isPaymentPopupOpen, setIsPaymentPopupOpen] = useState(false);
   const [activePaymentOrderId, setActivePaymentOrderId] = useState<string | null>(null);
+  const [activePaymentOrderCode, setActivePaymentOrderCode] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'transfer'>('cash');
   const [amountGiven, setAmountGiven] = useState<number>(0);
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
@@ -309,6 +310,7 @@ export function CreateOrder() {
       
       if (status === 'paid') {
          setActivePaymentOrderId(docRef.id);
+         setActivePaymentOrderCode(docRef.code || null);
          setAmountGiven(totalAmount);
          setIsPaymentPopupOpen(true);
       } else {
@@ -344,9 +346,13 @@ export function CreateOrder() {
              const customer = customers.find(c => c.id === selectedCustomerId);
              if (customer) {
                 const currentPoints = customer.points || 0;
-                await updateDoc(doc(db, 'customers', selectedCustomerId), {
-                   points: currentPoints + pointsEarned - (pointsToUse || 0)
-                });
+                try {
+                   await updateDoc(doc(db, 'customers', selectedCustomerId), {
+                      points: currentPoints + pointsEarned - (pointsToUse || 0)
+                   });
+                } catch (e: any) {
+                   console.warn('Could not update customer points:', e);
+                }
              }
          }
 
@@ -749,7 +755,7 @@ export function CreateOrder() {
                   <div className="p-6 border-b border-slate-100 bg-slate-50 flex items-center justify-between shrink-0">
                      <div>
                         <h3 className="font-black text-xl text-slate-800 uppercase tracking-tight">Thanh toán đơn hàng</h3>
-                        <p className="text-xs font-bold text-slate-500 uppercase tracking-widest mt-1">#TX-{activePaymentOrderId?.slice(-6).toUpperCase()} • {selectedCustomerData?.name}</p>
+                        <p className="text-xs font-bold text-slate-500 uppercase tracking-widest mt-1">{activePaymentOrderCode || 'HD' + activePaymentOrderId?.slice(-8).toUpperCase()} • {selectedCustomerData?.name}</p>
                      </div>
                      <button onClick={() => !isProcessingPayment && setIsPaymentPopupOpen(false)} className="p-2 text-slate-400 hover:bg-slate-200 rounded-full transition-colors"><X size={20} strokeWidth={2.5} /></button>
                   </div>
@@ -799,8 +805,8 @@ export function CreateOrder() {
                               <span>- {formatCurrency(discountAmount)}</span>
                            </div>
                         </div>
-                        <div className="pt-6 border-t border-slate-700/50 flex justify-between items-end">
-                           <span className="text-xs font-black uppercase tracking-widest text-slate-400">Cần thanh toán</span>
+                        <div className="pt-6 border-t border-slate-700/50 flex flex-col gap-1 items-end">
+                           <span className="text-xs font-black uppercase tracking-widest text-slate-400 w-full text-left">Cần thanh toán</span>
                            <span className="text-3xl font-black text-blue-400 tracking-tight">{formatCurrency(totalAmount)}</span>
                         </div>
                      </div>

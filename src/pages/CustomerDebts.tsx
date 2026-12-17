@@ -380,7 +380,7 @@ export function CustomerDebts() {
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex justify-between items-start mb-1">
-                              <p className="font-bold text-sm text-slate-900">Đơn #TX-{o.id?.slice(-6).toUpperCase()}</p>
+                              <p className="font-bold text-sm text-slate-900">Đơn {o.code || 'HD' + o.id?.slice(-8).toUpperCase()}</p>
                               <p className="font-black text-rose-600">{formatCurrency(o.totalAmount || 0)} đ</p>
                             </div>
                             <p className="text-xs text-slate-500 font-medium mb-2">{o.createdAt?.toDate ? format(o.createdAt.toDate(), 'HH:mm dd/MM/yyyy') : '—'}</p>

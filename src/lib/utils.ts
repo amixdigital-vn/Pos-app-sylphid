@@ -64,7 +64,7 @@ export function generateExportFileName(order: any, prefix: string = '') {
   const year = d.getFullYear();
 
   const timeStr = `${hours}h${minutes}_${day}-${month}-${year}`;
-  const code = order.id ? `#TX-${order.id.slice(-6).toUpperCase()}` : '';
+  const code = order.code || (order.id ? `HD${order.id.slice(-8).toUpperCase()}` : '');
   const cleanName = (order.customerName || 'KhachHang').replace(/[^a-zA-Z0-9\s-àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]/g, '').trim().replace(/\s+/g, '-');
   return `${timeStr}_${code}_${cleanName}`;
 }

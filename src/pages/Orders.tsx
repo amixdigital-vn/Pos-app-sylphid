@@ -110,6 +110,7 @@ export function Orders() {
   const [printCustomSizeModalOpen, setPrintCustomSizeModalOpen] = useState(false);
   const [printWidth, setPrintWidth] = useState('210');
   const [printHeight, setPrintHeight] = useState('297');
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // POS State
   const [editingOrderId, setEditingOrderId] = useState<string | null>(null);
@@ -754,16 +755,20 @@ export function Orders() {
       toast.error('Bạn không có quyền xóa đơn hàng.');
       return;
     }
+    if (selectedIds.length === 0) {
+      toast.error('Vui lòng chọn ít nhất một hóa đơn để xóa.');
+      return;
+    }
     setDeleteConfirm({ isOpen: true, orderId: '', order: null, isBulk: true });
   };
 
-  const executeDeleteOrder = async () => {
-    if (deleteConfirm.isBulk) {
-       if (selectedIds.length === 0) return;
+  const executeBulkDelete = async (idsToProcess: string[]) => {
+       if (idsToProcess.length === 0) return;
+       setIsDeleting(true);
        try {
           const batch = writeBatch(db);
           let deleted = 0;
-          for (const id of selectedIds) {
+          for (const id of idsToProcess) {
              const o = orders.find(x => x.id === id);
              if (!o) continue;
 
@@ -845,8 +850,6 @@ export function Orders() {
                  userName: profile?.displayName || '',
                  details: JSON.stringify({ orderId: id, amount: o.totalAmount }),
                  module: 'orders',
-                 severity: 'danger',
-                 oldData: o,
                  createdAt: serverTimestamp()
              });
              deleted++;
@@ -860,12 +863,14 @@ export function Orders() {
        } catch (error) {
           console.error(error);
           toast.error('Lỗi khi xóa nhiều đơn hàng!');
+       } finally {
+          setIsDeleting(false);
        }
-       return;
-    }
+  };
 
-    if (!deleteConfirm.orderId || !deleteConfirm.order) return;
+  const executeDeleteOrder = async () => {
     const { orderId, order: o } = deleteConfirm;
+    setIsDeleting(true);
 
     try {
       const batch = writeBatch(db);
@@ -947,8 +952,6 @@ export function Orders() {
           userName: profile?.displayName || '',
           details: JSON.stringify({ orderId: orderId, amount: o.totalAmount }),
           module: 'orders',
-          severity: 'danger',
-          oldData: o,
           createdAt: serverTimestamp()
       });
 
@@ -960,6 +963,8 @@ export function Orders() {
     } catch (error: any) {
       console.error('Delete error:', error);
       toast.error(`Lỗi khi xóa: ${error?.message || error?.details || JSON.stringify(error)}`);
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -1041,7 +1046,7 @@ export function Orders() {
           matchesDate: dateRange.startDate && dateRange.endDate ? (od >= dateRange.startDate && od <= dateRange.endDate) : true
        });
     }
-    const displayId = `tx-${(o.id || '').slice(-6).toLowerCase()}`;
+    const displayId = (o.code || `HD${(o.id || '').slice(-8).toUpperCase()}`).toLowerCase();
     const cleanSearchTerm = searchTerm.toLowerCase().trim();
     const cleanSearchTermNoWs = cleanSearchTerm.replace(/\s+/g, '');
     
@@ -1485,7 +1490,7 @@ export function Orders() {
                   </td>
                   <td className="px-4 py-4 align-middle" onClick={() => setSelectedOrder(order)}>
                     <div>
-                      <p className="font-bold text-blue-600 tracking-tight text-sm whitespace-nowrap hover:underline cursor-pointer">HD{order.id?.slice(-8).toUpperCase()}</p>
+                      <p className="font-bold text-blue-600 tracking-tight text-sm whitespace-nowrap hover:underline cursor-pointer">{order.code || `HD${order.id?.slice(-8).toUpperCase()}`}</p>
                     </div>
                   </td>
                   <td className="px-4 py-4 align-middle" onClick={() => setSelectedOrder(order)}>
@@ -2252,7 +2257,7 @@ export function Orders() {
                          {getStatusText(selectedOrder.status)}
                        </span>
                     </div>
-                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-[0.2em] mt-1">#TX-{selectedOrder.id?.toUpperCase()}</p>
+                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-[0.2em] mt-1">{selectedOrder.code || 'HD' + selectedOrder.id?.slice(-8).toUpperCase()}</p>
                   </div>
                 </div>
 
@@ -2625,10 +2630,19 @@ export function Orders() {
       <ConfirmModal
         isOpen={deleteConfirm.isOpen}
         title="Xác nhận xóa hóa đơn"
-        message={deleteConfirm.order?.status === 'paid' 
+        message={deleteConfirm.isBulk 
+          ? `Bạn có chắc chắn muốn xóa ${selectedIds.length} hóa đơn đã chọn? Các hóa đơn đã thanh toán sẽ bị trừ doanh thu, hoàn tồn kho.`
+          : deleteConfirm.order?.status === 'paid' 
           ? 'Hóa đơn này đã thanh toán. Chấp nhận xóa sẽ trừ doanh thu, hoàn tồn kho, và cập nhật lại điểm khách hàng.'
           : 'Bạn có chắc chắn muốn xóa hóa đơn chưa thanh toán này?'}
-        onConfirm={executeDeleteOrder}
+        isProcessing={isDeleting}
+        onConfirm={() => {
+          if (deleteConfirm.isBulk) {
+            executeBulkDelete(selectedIds);
+          } else {
+            executeDeleteOrder();
+          }
+        }}
         onCancel={() => setDeleteConfirm({ isOpen: false, orderId: '', order: null })}
       />
 

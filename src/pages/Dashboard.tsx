@@ -116,7 +116,7 @@ export function Dashboard() {
       const q = searchQuery.toLowerCase();
       const qNoWs = q.replace(/\s+/g, '');
       list = list.filter(order => {
-        const displayId = `tx-${(order.id || '').slice(-6).toLowerCase()}`;
+        const displayId = order.code || `HD${(order.id || '').slice(-8).toUpperCase()}`;
         const idMatch = order.id?.toLowerCase().includes(q) || displayId.includes(qNoWs);
         const nameMatch = order.customerName?.toLowerCase().includes(q);
         const phoneMatch = order.customerPhone?.toLowerCase().includes(q);

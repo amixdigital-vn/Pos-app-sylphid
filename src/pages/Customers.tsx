@@ -1551,7 +1551,7 @@ export function Customers() {
                                </div>
                                <div className="min-w-0">
                                  <p className="font-black text-slate-900 text-[10px] sm:text-xs uppercase flex flex-wrap items-center gap-1 sm:gap-2 truncate">
-                                     #TX-{order.id?.slice(-6).toUpperCase()}
+                                     {order.code || 'HD' + order.id?.slice(-8).toUpperCase()}
                                      {order.paymentMethod && (
                                        <span className="bg-slate-100 text-slate-500 px-1 sm:px-1.5 py-0.5 rounded text-[8px] whitespace-nowrap">
                                           {order.paymentMethod === 'cash' ? 'Tiền mặt' : 'CK'}
@@ -1699,7 +1699,7 @@ export function Customers() {
                                     <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-1">
                                        {log.type === 'earn' ? 'Tích điểm' : log.type === 'redeem' ? 'Sử dụng' : log.type === 'refund' ? 'Hoàn lại' : 'Hết hạn'} • {log.createdAt ? formatDate(log.createdAt.toDate ? log.createdAt.toDate() : new Date(log.createdAt)) : ''}
                                     </p>
-                                    {log.orderId && <p className="text-[9px] text-blue-500 font-bold mt-0.5">Mã đơn: #TX-{log.orderId.slice(-6).toUpperCase()}</p>}
+                                    {log.orderId && <p className="text-[9px] text-blue-500 font-bold mt-0.5">Mã đơn: HD{log.orderId.slice(-8).toUpperCase()}</p>}
                                  </div>
                               </div>
                               <div className={cn("text-lg font-black shrink-0", 
@@ -1743,7 +1743,7 @@ export function Customers() {
                   </div>
                   <div>
                     <h2 className="text-xl font-black text-slate-900 uppercase tracking-tighter italic">Chi tiết hóa đơn</h2>
-                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-[0.3em] mt-1">#TX-{viewingOrder.id?.slice(-6).toUpperCase()}</p>
+                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-[0.3em] mt-1">{viewingOrder.code || 'HD' + viewingOrder.id?.slice(-8).toUpperCase()}</p>
                   </div>
                 </div>
                 <button onClick={() => setViewingOrder(null)} className="p-3 hover:bg-slate-50 rounded-2xl transition-colors">

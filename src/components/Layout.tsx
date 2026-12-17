@@ -357,7 +357,7 @@ export function Layout() {
                       onClick={(e) => toggleSubmenu(item.name, e)}
                       className={cn(
                         "w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition-all duration-200 hover:scale-[1.02]",
-                        isExpanded ? "bg-slate-50 dark:bg-slate-800" : "hover:bg-slate-50 dark:hover:bg-slate-800",
+                        isExpanded ? "bg-black/5 dark:bg-white/10" : "hover:bg-black/5 dark:hover:bg-white/5",
                       )}
                     >
                       <div className="flex items-center gap-3">
@@ -380,34 +380,39 @@ export function Layout() {
                           initial={{ height: 0, opacity: 0 }}
                           animate={{ height: "auto", opacity: 1 }}
                           exit={{ height: 0, opacity: 0 }}
-                          className="overflow-hidden flex flex-col ml-[22px] pl-4 mt-1 space-y-0.5 border-l-2 border-slate-100 dark:border-slate-800"
+                          className="overflow-hidden flex flex-col ml-[22px] pl-4 mt-1 space-y-0.5 border-l-2 border-slate-500/20"
                         >
                           {item.subItems?.map((subItem) => (
-                            <NavLink
-                              key={subItem.path}
-                              to={subItem.path}
-                              className={({ isActive }) =>
-                                cn(
-                                  "group flex items-center justify-between text-xs font-bold px-4 py-2.5 rounded-xl transition-all relative overflow-hidden",
-                                  isActive
-                                    ? "text-blue-700 dark:text-blue-400 bg-blue-50/80 dark:bg-blue-900/20"
-                                    : "text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800",
-                                )
-                              }
-                            >
-                              {({ isActive }) => (
-                                <>
-                                  {isActive && <div className="absolute left-0 top-0 bottom-0 w-1 bg-blue-600 rounded-r-full" />}
-                                  <span className="relative z-10" style={{ color: isActive ? undefined : (systemSettings?.ui?.sidebar?.childMenuColor || undefined) }}>{subItem.name}</span>
-                                  <button 
-                                     onClick={(e) => toggleFavorite(e, subItem.path)}
-                                     className={cn("opacity-0 group-hover:opacity-100 transition-opacity z-10", favorites.includes(subItem.path) ? "text-amber-400 opacity-100" : "text-slate-300 hover:text-amber-400")}
-                                  >
-                                     <Star size={12} fill={favorites.includes(subItem.path) ? "currentColor" : "none"}/>
-                                  </button>
-                                </>
-                              )}
-                            </NavLink>
+                              <NavLink
+                                key={subItem.path}
+                                to={subItem.path}
+                                className={({ isActive }) =>
+                                  cn(
+                                    "group flex items-center justify-between text-xs font-bold px-4 py-2.5 rounded-xl transition-all relative overflow-hidden",
+                                    isActive
+                                      ? "bg-blue-500/10 dark:bg-blue-500/20"
+                                      : "hover:bg-black/5 dark:hover:bg-white/5",
+                                  )
+                                }
+                                style={({ isActive }) => ({
+                                  color: isActive ? '#2563eb' /* blue-600 */ : (systemSettings?.ui?.sidebar?.childMenuColor || 'inherit')
+                                })}
+                              >
+                                {({ isActive }) => (
+                                  <>
+                                    {isActive && <div className="absolute left-0 top-0 bottom-0 w-1 bg-blue-600 rounded-r-full" />}
+                                    <span className={cn("relative z-10", !systemSettings?.ui?.sidebar?.childMenuColor && !isActive && "text-slate-500 dark:text-slate-400 group-hover:text-slate-900 dark:group-hover:text-white")}>
+                                      {subItem.name}
+                                    </span>
+                                    <button 
+                                       onClick={(e) => toggleFavorite(e, subItem.path)}
+                                       className={cn("opacity-0 group-hover:opacity-100 transition-opacity z-10", favorites.includes(subItem.path) ? "text-amber-400 opacity-100" : "text-slate-300 hover:text-amber-400")}
+                                    >
+                                       <Star size={12} fill={favorites.includes(subItem.path) ? "currentColor" : "none"}/>
+                                    </button>
+                                  </>
+                                )}
+                              </NavLink>
                           ))}
                         </motion.div>
                       )}
@@ -421,13 +426,16 @@ export function Layout() {
                         "flex items-center justify-between px-3 py-2.5 rounded-xl transition-all duration-200 hover:scale-[1.02] relative overflow-hidden group",
                         isActive
                           ? "bg-blue-600 text-white shadow-md shadow-blue-500/30"
-                          : "text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white",
+                          : "hover:bg-black/5 dark:hover:bg-white/5",
                       )
                     }
+                    style={({ isActive }) => ({
+                      color: isActive ? undefined : (systemSettings?.ui?.sidebar?.parentMenuColor || 'inherit')
+                    })}
                   >
                     {({ isActive }) => (
                       <>
-                        <div className="flex items-center gap-3">
+                        <div className={cn("flex items-center gap-3", !systemSettings?.ui?.sidebar?.parentMenuColor && !isActive && "text-slate-500 group-hover:text-slate-900 dark:text-slate-400 dark:group-hover:text-white")}>
                           <item.icon className="w-5 h-5 shrink-0" />
                           {(isSidebarOpen || isMobileMenuOpen) && (
                             <span className="text-sm font-bold tracking-tight truncate">{item.name}</span>

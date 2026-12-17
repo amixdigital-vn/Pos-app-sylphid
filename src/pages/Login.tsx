@@ -170,12 +170,29 @@ export function Login() {
       }
     } catch (err: any) {
       const loginEmail = email.includes('@') ? email : `${email}@amagency.local`;
-      const { data: profile } = await supabase.from('user_profiles').select('last_password_change').eq('email', loginEmail).maybeSingle();
+      const { data: lastChange } = await supabase.rpc('get_last_password_change', { user_email: loginEmail });
       
-      if (profile?.last_password_change) {
-        const diffTime = Math.abs(new Date().getTime() - new Date(profile.last_password_change).getTime());
-        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-        setError(`Sai mật khẩu. Bạn đã thay đổi mật khẩu ${diffDays} ngày gần đây.`);
+      if (lastChange) {
+        const diffTime = Math.abs(new Date().getTime() - new Date(lastChange).getTime());
+        const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+        const diffMonths = Math.floor(diffDays / 30);
+        
+        let timeText = '';
+        if (diffMonths >= 1) {
+          timeText = `${diffMonths} tháng`;
+        } else if (diffDays >= 1) {
+          timeText = `${diffDays} ngày`;
+        } else {
+          const diffHours = Math.floor(diffTime / (1000 * 60 * 60));
+          if (diffHours >= 1) {
+             timeText = `${diffHours} giờ`;
+          } else {
+             const diffMinutes = Math.floor(diffTime / (1000 * 60));
+             timeText = diffMinutes === 0 ? 'vài giây' : `${diffMinutes} phút`;
+          }
+        }
+        
+        setError(`Sai mật khẩu. Mật khẩu của bạn đã được thay đổi khoảng ${timeText} trước.`);
       } else {
         setError('Tài khoản hoặc mật khẩu không chính xác.');
       }
@@ -251,23 +268,6 @@ export function Login() {
     try {
       const emailToUse = recoverEmail.includes('@') ? recoverEmail : `${recoverEmail}@amagency.local`;
       
-      // Kiểm tra xem email/phone đã tồn tại trong hệ thống chưa
-      const { data: profile, error: profileErr } = await supabase
-        .from('user_profiles')
-        .select('id')
-        .eq('email', emailToUse)
-        .maybeSingle();
-
-      if (profileErr) {
-        throw new Error('Lỗi kiểm tra thông tin tài khoản');
-      }
-
-      if (!profile) {
-        setForgotError('Email hoặc SĐT chưa đăng ký tài khoản!');
-        setForgotLoading(false);
-        return;
-      }
-
       sessionStorage.setItem('isRecovering', 'true');
       const { error } = await supabase.auth.resetPasswordForEmail(emailToUse);
       if (error) throw error;
@@ -375,7 +375,7 @@ export function Login() {
       
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
-         await supabase.from('user_profiles').update({ last_password_change: new Date().toISOString() }).eq('id', user.id);
+         await supabase.rpc('update_last_password_change', { user_id: user.id });
       }
       
       setForgotSuccess('Đổi mật khẩu thành công! Tự động chuyển hướng...');
@@ -662,7 +662,7 @@ export function Login() {
                     className="space-y-4"
                   >
                     <div>
-                      <label className="block text-[13px] font-semibold text-slate-700 mb-1.5">Mã xác nhận OTP (Thường 6-8 số)</label>
+                      <label className="block text-[13px] font-semibold text-slate-700 mb-1.5">Mã xác nhận OTP (8 số)</label>
                       <div className="relative">
                         <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
                           <KeyRound className="h-4.5 w-4.5 text-slate-400" />
@@ -700,7 +700,7 @@ export function Login() {
                       </button>
                       <button 
                         type="submit" 
-                        disabled={forgotLoading || otp.length < 6} 
+                        disabled={forgotLoading || otp.length < 8} 
                         className="w-2/3 h-11 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition-all disabled:opacity-50 flex items-center justify-center text-[14px]"
                       >
                         {forgotLoading ? 'Đang kiểm tra...' : 'Xác thực mã'}

@@ -190,6 +190,7 @@ export interface InventoryTransaction {
 
 export interface Order {
   id?: string;
+  code?: string;
   customerId?: string;
   customerName: string;
   customerPhone: string;

@@ -218,10 +218,19 @@ export const onSnapshot = (q: any, onNext: (snapshot: any) => void, onError?: (e
     try {
       let builder = supabase.from(table).select('*');
       
+      // Non-fatal codes: PGRST116 = row not found, 42P01 = table doesn't exist (SQL),
+      // PGRST205 = table not in schema cache, PGRST200 = relation not found
+      const NON_FATAL_CODES = new Set(['PGRST116', '42P01', 'PGRST205', 'PGRST200', 'PGRST204']);
+      const isNonFatal = (err: any) =>
+        !err ||
+        NON_FATAL_CODES.has(err.code) ||
+        err.status === 404 ||
+        (err.message && (err.message.includes('does not exist') || err.message.includes('not found')));
+
       if (q.id && !q.constraints) {
          builder = builder.eq('id', q.id).maybeSingle();
          const { data, error } = await builder;
-         if (error && error.code !== 'PGRST116' && error.code !== '42P01') throw error;
+         if (error && !isNonFatal(error)) throw error;
          
          onNext({
            exists: () => !!data,
@@ -232,7 +241,7 @@ export const onSnapshot = (q: any, onNext: (snapshot: any) => void, onError?: (e
       } else {
          builder = applyQueryConstraints(builder, q.constraints);
          const { data, error } = await builder;
-         if (error && error.code !== '42P01') throw error;
+         if (error && !isNonFatal(error)) throw error;
          
          onNext({
            empty: !data || data.length === 0,
@@ -243,9 +252,11 @@ export const onSnapshot = (q: any, onNext: (snapshot: any) => void, onError?: (e
            }))
          });
       }
-    } catch (err) {
+    } catch (err: any) {
+      console.warn(`[firebaseAdapter] onSnapshot error on table "${table}":`, err?.code, err?.status, err?.message);
       if (onError) onError(err);
     }
+
   };
 
   fetchAndNotify();
@@ -276,9 +287,8 @@ export const writeBatch = (db: any) => {
       operations.push({ type: 'delete', table: mapTableName(docRef.path), id: docRef.id });
     },
     commit: async () => {
-      // Supabase doesn't have a multi-table bulk operation via standard REST API without RPC.
-      // So we will execute them sequentially for this compatibility layer.
-      for (const op of operations) {
+      // Execute all operations in parallel for massive speedup
+      const promises = operations.map(async (op) => {
         if (op.type === 'upsert') {
           const { error } = await supabase.from(op.table).upsert(op.data);
           if (error) throw error;
@@ -289,7 +299,9 @@ export const writeBatch = (db: any) => {
           const { error } = await supabase.from(op.table).delete().eq('id', op.id);
           if (error) throw error;
         }
-      }
+      });
+      
+      await Promise.all(promises);
     }
   };
 };
